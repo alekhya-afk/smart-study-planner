@@ -1,9 +1,16 @@
-from fastapi import FastAPI, UploadFile, File, HTTPException
+from contextlib import asynccontextmanager
 
-from syllabus_parser import (
-    extract_syllabus_text,
-    extract_grading_categories
+from fastapi import (
+    FastAPI,
+    UploadFile,
+    File,
+    HTTPException,
+    Depends
 )
+
+from sqlalchemy.orm import Session
+
+from database import Base, engine, get_db
 
 from models import (
     Course,
@@ -14,25 +21,37 @@ from models import (
     AssignmentUpdate
 )
 
-from progress import (
-    record_study,
-    update_completion,
-    get_progress
+from syllabus_parser import (
+    extract_syllabus_text,
+    extract_grading_categories
 )
 
-from scheduler import generate_schedule
 from priority import calculate_priority
+from scheduler import generate_schedule
+from progress import get_progress
 
-app = FastAPI(title="Smart Study Planner")
-
-# Temporary data storage
-courses = {}
-assignments = {}
+import crud
 
 
-# Home endpoint
+# Initialize database tables
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+
+    Base.metadata.create_all(bind=engine)
+
+    yield
+
+
+app = FastAPI(
+    title="Smart Study Planner",
+    lifespan=lifespan
+)
+
+
+# Home
 @app.get("/")
 def home():
+
     return {
         "message": "Welcome to Smart Study Planner!"
     }
@@ -41,37 +60,47 @@ def home():
 # Health check
 @app.get("/health")
 def health_check():
+
     return {"status": "healthy"}
 
 
 # Upload syllabus
 @app.post("/upload-syllabus")
-async def upload_syllabus(file: UploadFile = File(...)):
+async def upload_syllabus(
+    file: UploadFile = File(...)
+):
 
     if not file.filename or not file.filename.lower().endswith(".pdf"):
+
         raise HTTPException(
             status_code=400,
             detail="Please upload a PDF file."
         )
 
-    contents = await file.read(10 * 1024 * 1024 + 1)
+    contents = await file.read(
+        10 * 1024 * 1024 + 1
+    )
 
     if len(contents) > 10 * 1024 * 1024:
+
         raise HTTPException(
             status_code=413,
             detail="PDF exceeds the 10 MB limit."
         )
 
     try:
+
         text = extract_syllabus_text(contents)
 
     except Exception:
+
         raise HTTPException(
             status_code=400,
             detail="Unable to read PDF."
         )
 
     if not text.strip():
+
         raise HTTPException(
             status_code=422,
             detail="No readable text found."
@@ -91,113 +120,165 @@ async def upload_syllabus(file: UploadFile = File(...)):
     }
 
 
-# Register a course
-@app.post("/courses", status_code=201)
-def create_course(course: Course):
+# Helper functions
+def require_course(db, course_id):
 
-    course_id = len(courses) + 1
+    record = crud.get_course(db, course_id)
 
-    courses[course_id] = course
+    if record is None:
 
-    return {
-        "course_id": course_id,
-        "course": course
-    }
-
-
-# View all courses
-@app.get("/courses")
-def get_courses():
-
-    return courses
-
-
-# View a specific course
-@app.get("/courses/{course_id}")
-def get_course(course_id: int):
-
-    if course_id not in courses:
         raise HTTPException(
             status_code=404,
             detail="Course not found"
         )
 
-    return courses[course_id]
+    return record
 
 
-# Register an assignment
-@app.post("/assignments", status_code=201)
-def create_assignment(assignment: Assignment):
+def require_assignment(db, assignment_id):
 
-    if assignment.course_id not in courses:
-        raise HTTPException(
-            status_code=404,
-            detail="Course not found"
-        )
+    record = crud.get_assignment(
+        db,
+        assignment_id
+    )
 
-    course = courses[assignment.course_id]
+    if record is None:
 
-    if assignment.category not in course.grading_categories:
-        raise HTTPException(
-            status_code=400,
-            detail="Invalid assignment category"
-        )
-
-    assignment_id = max(assignments, default=0) + 1
-
-    assignments[assignment_id] = assignment
-
-    return {
-        "assignment_id": assignment_id,
-        "assignment": assignment
-    }
-
-
-# View all assignments
-@app.get("/assignments")
-def get_assignments():
-
-    return assignments
-
-
-@app.get("/assignments/{assignment_id}/priority")
-def get_assignment_priority(assignment_id: int):
-
-    if assignment_id not in assignments:
         raise HTTPException(
             status_code=404,
             detail="Assignment not found"
         )
 
-    assignment = assignments[assignment_id]
+    return record
 
-    course = courses[assignment.course_id]
 
-    result = calculate_priority(course, assignment)
+# Register course
+@app.post("/courses", status_code=201)
+def create_course(
+    course: Course,
+    db: Session = Depends(get_db)
+):
+
+    record = crud.create_course(db, course)
+
+    return {
+        "course_id": record.id,
+        "course": Course.model_validate(record)
+    }
+
+
+# View all courses
+@app.get("/courses")
+def get_courses(
+    db: Session = Depends(get_db)
+):
+
+    return {
+        record.id: Course.model_validate(record)
+        for record in crud.get_courses(db)
+    }
+
+
+# View one course
+@app.get("/courses/{course_id}")
+def get_course(
+    course_id: int,
+    db: Session = Depends(get_db)
+):
+
+    record = require_course(db, course_id)
+
+    return Course.model_validate(record)
+
+
+# Register assignment
+@app.post("/assignments", status_code=201)
+def create_assignment(
+    assignment: Assignment,
+    db: Session = Depends(get_db)
+):
+
+    course = require_course(
+        db,
+        assignment.course_id
+    )
+
+    if assignment.category not in course.grading_categories:
+
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid assignment category"
+        )
+
+    record = crud.create_assignment(
+        db,
+        assignment
+    )
+
+    return {
+        "assignment_id": record.id,
+        "assignment": Assignment.model_validate(record)
+    }
+
+
+# View assignments
+@app.get("/assignments")
+def get_assignments(
+    db: Session = Depends(get_db)
+):
+
+    return {
+        record.id: Assignment.model_validate(record)
+        for record in crud.get_assignments(db)
+    }
+
+
+# Individual assignment priority
+@app.get("/assignments/{assignment_id}/priority")
+def get_assignment_priority(
+    assignment_id: int,
+    db: Session = Depends(get_db)
+):
+
+    record = require_assignment(
+        db,
+        assignment_id
+    )
+
+    assignment = Assignment.model_validate(record)
+
+    course = Course.model_validate(record.course)
 
     return {
         "assignment_id": assignment_id,
-        **result
+        **calculate_priority(course, assignment)
     }
 
+
+# Rank assignments
 @app.get("/priorities")
-def get_priorities():
+def get_priorities(
+    db: Session = Depends(get_db)
+):
 
     results = []
 
-    for assignment_id, assignment in assignments.items():
+    for record in crud.get_assignments(db):
 
-        if assignment.completed:
+        if record.completed:
             continue
 
-        course = courses[assignment.course_id]
+        assignment = Assignment.model_validate(record)
+
+        course = Course.model_validate(record.course)
 
         result = calculate_priority(
-            course, assignment
+            course,
+            assignment
         )
 
         results.append({
-            "assignment_id": assignment_id,
+            "assignment_id": record.id,
             **result
         })
 
@@ -208,8 +289,23 @@ def get_priorities():
 
     return results
 
+
+# Generate schedule
 @app.post("/schedule")
-def create_schedule(request: ScheduleRequest):
+def create_schedule(
+    request: ScheduleRequest,
+    db: Session = Depends(get_db)
+):
+
+    courses = {
+        record.id: Course.model_validate(record)
+        for record in crud.get_courses(db)
+    }
+
+    assignments = {
+        record.id: Assignment.model_validate(record)
+        for record in crud.get_assignments(db)
+    }
 
     return generate_schedule(
         courses,
@@ -217,131 +313,181 @@ def create_schedule(request: ScheduleRequest):
         request
     )
 
+
+# Record study hours
 @app.post("/assignments/{assignment_id}/study")
 def log_study_hours(
     assignment_id: int,
-    log: StudyLog
+    log: StudyLog,
+    db: Session = Depends(get_db)
 ):
 
-    if assignment_id not in assignments:
-        raise HTTPException(
-            status_code=404,
-            detail="Assignment not found"
-        )
-
-    assignment = assignments[assignment_id]
+    record = require_assignment(
+        db,
+        assignment_id
+    )
 
     try:
-        record_study(assignment, log.hours)
+
+        record = crud.record_study_hours(
+            db,
+            record,
+            log.hours
+        )
 
     except ValueError as error:
+
         raise HTTPException(
             status_code=400,
             detail=str(error)
         )
 
+    assignment = Assignment.model_validate(record)
+
     return {
         "assignment_id": assignment_id,
         **get_progress(assignment)
     }
 
+
+# View progress
 @app.get("/assignments/{assignment_id}/progress")
-def view_progress(assignment_id: int):
+def view_progress(
+    assignment_id: int,
+    db: Session = Depends(get_db)
+):
 
-    if assignment_id not in assignments:
-        raise HTTPException(
-            status_code=404,
-            detail="Assignment not found"
-        )
+    record = require_assignment(
+        db,
+        assignment_id
+    )
 
-    assignment = assignments[assignment_id]
+    assignment = Assignment.model_validate(record)
 
     return {
         "assignment_id": assignment_id,
         **get_progress(assignment)
     }
 
+
+# View study session history
+@app.get("/assignments/{assignment_id}/study-logs")
+def view_study_logs(
+    assignment_id: int,
+    db: Session = Depends(get_db)
+):
+
+    require_assignment(db, assignment_id)
+
+    logs = crud.get_study_logs(
+        db,
+        assignment_id
+    )
+
+    return [
+        {
+            "log_id": log.id,
+            "assignment_id": log.assignment_id,
+            "hours": log.hours,
+            "created_at": log.created_at
+        }
+        for log in logs
+    ]
+
+
+# Update completion
 @app.patch("/assignments/{assignment_id}/completion")
 def change_completion(
     assignment_id: int,
-    update: CompletionUpdate
+    update: CompletionUpdate,
+    db: Session = Depends(get_db)
 ):
 
-    if assignment_id not in assignments:
-        raise HTTPException(
-            status_code=404,
-            detail="Assignment not found"
-        )
-
-    assignment = assignments[assignment_id]
-
-    update_completion(
-        assignment,
-        update.completed
+    record = require_assignment(
+        db,
+        assignment_id
     )
+
+    record.completed = update.completed
+
+    db.commit()
+    db.refresh(record)
+
+    assignment = Assignment.model_validate(record)
 
     return {
         "assignment_id": assignment_id,
         **get_progress(assignment)
     }
 
+
+# Edit assignment
 @app.patch("/assignments/{assignment_id}")
 def edit_assignment(
     assignment_id: int,
-    update: AssignmentUpdate
+    update: AssignmentUpdate,
+    db: Session = Depends(get_db)
 ):
 
-    if assignment_id not in assignments:
-        raise HTTPException(
-            status_code=404,
-            detail="Assignment not found"
-        )
-
-    assignment = assignments[assignment_id]
-
-    course = courses[assignment.course_id]
-
-    changes = update.model_dump(
-        exclude_unset=True
+    record = require_assignment(
+        db,
+        assignment_id
     )
+
+    assignment = Assignment.model_validate(record)
 
     data = assignment.model_dump()
 
-    data.update(changes)
-
-    if data["category"] not in course.grading_categories:
-        raise HTTPException(
-            status_code=400,
-            detail="Invalid assignment category"
-        )
+    data.update(
+        update.model_dump(exclude_unset=True)
+    )
 
     try:
-        updated_assignment = Assignment.model_validate(data)
+
+        updated = Assignment.model_validate(data)
 
     except ValueError as error:
+
         raise HTTPException(
             status_code=422,
             detail=str(error)
         )
 
-    assignments[assignment_id] = updated_assignment
+    if updated.category not in record.course.grading_categories:
 
-    return {
-        "assignment_id": assignment_id,
-        "assignment": updated_assignment,
-        **get_progress(updated_assignment)
-    }
-
-@app.delete("/assignments/{assignment_id}")
-def delete_assignment(assignment_id: int):
-
-    if assignment_id not in assignments:
         raise HTTPException(
-            status_code=404,
-            detail="Assignment not found"
+            status_code=400,
+            detail="Invalid assignment category"
         )
 
-    del assignments[assignment_id]
+    record = crud.update_assignment(
+        db,
+        record,
+        updated
+    )
+
+    assignment = Assignment.model_validate(record)
+
+    return {
+        **get_progress(assignment),
+        "assignment_id": assignment_id,
+        "assignment": assignment
+    }
+
+
+# Delete assignment
+@app.delete("/assignments/{assignment_id}")
+def delete_assignment(
+    assignment_id: int,
+    db: Session = Depends(get_db)
+):
+
+    record = require_assignment(
+        db,
+        assignment_id
+    )
+
+    crud.delete_assignment(db, record)
 
     return {
         "message": "Assignment deleted successfully"

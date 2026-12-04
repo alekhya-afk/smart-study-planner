@@ -1,8 +1,16 @@
 from pydantic import BaseModel, Field, model_validator
 from datetime import date
+from pydantic import (
+    BaseModel,
+    Field,
+    model_validator,
+    ConfigDict
+)
 
 
 class Course(BaseModel):
+
+    model_config = ConfigDict(from_attributes=True)
 
     name: str = Field(min_length=1)
 
@@ -26,6 +34,8 @@ class Course(BaseModel):
         return self
 
 class Assignment(BaseModel):
+
+    model_config = ConfigDict(from_attributes=True)
 
     course_id: int
 
