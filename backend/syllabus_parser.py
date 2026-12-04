@@ -1,6 +1,6 @@
 
-import pymupdf
 import re
+import pymupdf
 
 
 def extract_syllabus_text(pdf_bytes: bytes) -> str:
@@ -19,16 +19,50 @@ def extract_syllabus_text(pdf_bytes: bytes) -> str:
 
 def extract_grading_categories(text: str) -> dict:
 
-    pattern = r"^\s*([A-Za-z][A-Za-z0-9 /&()\-]*?)\s*[:–-]?\s+(\d+(?:\.\d+)?)\s*%\s*$"
+    # Look for the grading table header
+    header = re.search(
+        r"\bComponent\s+Weight\b",
+        text,
+        re.IGNORECASE
+    )
 
-    matches = re.findall(pattern, text, re.MULTILINE)
+    if header:
+        text = text[header.end():]
+
+        # Stop at the total row
+        text = re.split(
+            r"\bTotal\s+\d+(?:\.\d+)?\s*%",
+            text,
+            maxsplit=1,
+            flags=re.IGNORECASE
+        )[0]
+
+    # Find category names followed by percentages
+    pattern = (
+        r"^[ \t]*"
+        r"([A-Za-z][A-Za-z0-9 /&()\-]*?)"
+        r"[ \t]*[:–-]?\s*"
+        r"(\d+(?:\.\d+)?)"
+        r"[ \t]*%[ \t]*$"
+    )
+
+    matches = re.findall(
+        pattern,
+        text,
+        re.MULTILINE
+    )
 
     categories = {}
 
     for category, percentage in matches:
+
+        category = category.strip()
         weight = float(percentage)
 
+        if category.lower() == "total":
+            continue
+
         if 0 <= weight <= 100:
-            categories[category.strip()] = weight
+            categories[category] = weight
 
     return categories

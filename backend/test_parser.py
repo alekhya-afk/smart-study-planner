@@ -46,3 +46,52 @@ def test_pdf_extraction():
     result = extract_syllabus_text(pdf_bytes)
 
     assert "Homework: 10%" in result
+
+def test_physics_grading_table():
+
+    text = """
+    Component
+    Weight
+    Discussion Participation
+    5%
+    Lecture Participation
+    5%
+    Homework
+    5%
+    Quizzes
+    30%
+    Exams
+    35%
+    Final Exam
+    20%
+    Total
+    100%
+    """
+
+    result = extract_grading_categories(text)
+
+    assert result == {
+        "Discussion Participation": 5.0,
+        "Lecture Participation": 5.0,
+        "Homework": 5.0,
+        "Quizzes": 30.0,
+        "Exams": 35.0,
+        "Final Exam": 20.0
+    }
+
+    assert sum(result.values()) == 100
+
+
+def test_ignore_total():
+
+    text = """
+    Homework: 20%
+    Exams: 80%
+    Total: 100%
+    """
+
+    result = extract_grading_categories(text)
+
+    assert "Total" not in result
+    assert sum(result.values()) == 100
+

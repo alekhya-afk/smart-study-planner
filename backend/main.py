@@ -1,5 +1,5 @@
-
 from fastapi import FastAPI, UploadFile, File, HTTPException
+
 from syllabus_parser import (
     extract_syllabus_text,
     extract_grading_categories
@@ -29,14 +29,27 @@ async def upload_syllabus(file: UploadFile = File(...)):
             detail="Please upload a PDF file."
         )
 
-    contents = await file.read()
+    contents = await file.read(10 * 1024 * 1024 + 1)
+
+    if len(contents) > 10 * 1024 * 1024:
+        raise HTTPException(
+            status_code=413,
+            detail="PDF exceeds the 10 MB limit."
+        )
 
     try:
         text = extract_syllabus_text(contents)
+
     except Exception:
         raise HTTPException(
             status_code=400,
             detail="Unable to read PDF."
+        )
+
+    if not text.strip():
+        raise HTTPException(
+            status_code=422,
+            detail="No readable text found."
         )
 
     categories = extract_grading_categories(text)
@@ -47,6 +60,7 @@ async def upload_syllabus(file: UploadFile = File(...)):
         "filename": file.filename,
         "grading_categories": categories,
         "total_weight": total_weight,
+        "weights_valid": abs(total_weight - 100) < 0.01,
         "requires_review": True,
         "extracted_text": text
     }
