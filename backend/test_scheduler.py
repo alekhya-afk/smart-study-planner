@@ -187,3 +187,21 @@ def test_overdue_assignment():
 
     assert result["total_scheduled_hours"] == 0
     assert len(result["warnings"]) == 1
+
+def test_schedule_remaining_work():
+
+    assignments = {
+        1: make_assignment(
+            estimated_hours=10,
+            studied_hours=3
+        )
+    }
+
+    result = generate_schedule(
+        courses,
+        assignments,
+        make_request()
+    )
+
+    assert result["total_scheduled_hours"] == 7
+    assert result["warnings"] == []

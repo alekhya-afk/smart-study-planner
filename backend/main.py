@@ -5,7 +5,21 @@ from syllabus_parser import (
     extract_grading_categories
 )
 
-from models import Course, Assignment, ScheduleRequest
+from models import (
+    Course,
+    Assignment,
+    ScheduleRequest,
+    StudyLog,
+    CompletionUpdate,
+    AssignmentUpdate
+)
+
+from progress import (
+    record_study,
+    update_completion,
+    get_progress
+)
+
 from scheduler import generate_schedule
 from priority import calculate_priority
 
@@ -129,7 +143,7 @@ def create_assignment(assignment: Assignment):
             detail="Invalid assignment category"
         )
 
-    assignment_id = len(assignments) + 1
+    assignment_id = max(assignments, default=0) + 1
 
     assignments[assignment_id] = assignment
 
@@ -202,3 +216,133 @@ def create_schedule(request: ScheduleRequest):
         assignments,
         request
     )
+
+@app.post("/assignments/{assignment_id}/study")
+def log_study_hours(
+    assignment_id: int,
+    log: StudyLog
+):
+
+    if assignment_id not in assignments:
+        raise HTTPException(
+            status_code=404,
+            detail="Assignment not found"
+        )
+
+    assignment = assignments[assignment_id]
+
+    try:
+        record_study(assignment, log.hours)
+
+    except ValueError as error:
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )
+
+    return {
+        "assignment_id": assignment_id,
+        **get_progress(assignment)
+    }
+
+@app.get("/assignments/{assignment_id}/progress")
+def view_progress(assignment_id: int):
+
+    if assignment_id not in assignments:
+        raise HTTPException(
+            status_code=404,
+            detail="Assignment not found"
+        )
+
+    assignment = assignments[assignment_id]
+
+    return {
+        "assignment_id": assignment_id,
+        **get_progress(assignment)
+    }
+
+@app.patch("/assignments/{assignment_id}/completion")
+def change_completion(
+    assignment_id: int,
+    update: CompletionUpdate
+):
+
+    if assignment_id not in assignments:
+        raise HTTPException(
+            status_code=404,
+            detail="Assignment not found"
+        )
+
+    assignment = assignments[assignment_id]
+
+    update_completion(
+        assignment,
+        update.completed
+    )
+
+    return {
+        "assignment_id": assignment_id,
+        **get_progress(assignment)
+    }
+
+@app.patch("/assignments/{assignment_id}")
+def edit_assignment(
+    assignment_id: int,
+    update: AssignmentUpdate
+):
+
+    if assignment_id not in assignments:
+        raise HTTPException(
+            status_code=404,
+            detail="Assignment not found"
+        )
+
+    assignment = assignments[assignment_id]
+
+    course = courses[assignment.course_id]
+
+    changes = update.model_dump(
+        exclude_unset=True
+    )
+
+    data = assignment.model_dump()
+
+    data.update(changes)
+
+    if data["category"] not in course.grading_categories:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid assignment category"
+        )
+
+    try:
+        updated_assignment = Assignment.model_validate(data)
+
+    except ValueError as error:
+        raise HTTPException(
+            status_code=422,
+            detail=str(error)
+        )
+
+    assignments[assignment_id] = updated_assignment
+
+    return {
+        "assignment_id": assignment_id,
+        "assignment": updated_assignment,
+        **get_progress(updated_assignment)
+    }
+
+@app.delete("/assignments/{assignment_id}")
+def delete_assignment(assignment_id: int):
+
+    if assignment_id not in assignments:
+        raise HTTPException(
+            status_code=404,
+            detail="Assignment not found"
+        )
+
+    del assignments[assignment_id]
+
+    return {
+        "message": "Assignment deleted successfully"
+    }

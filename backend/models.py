@@ -25,7 +25,6 @@ class Course(BaseModel):
 
         return self
 
-
 class Assignment(BaseModel):
 
     course_id: int
@@ -42,7 +41,37 @@ class Assignment(BaseModel):
         default=None, ge=1
     )
 
+    studied_hours: float = Field(
+        default=0, ge=0
+    )
+
     completed: bool = False
+
+    @property
+    def remaining_hours(self) -> float:
+
+        if self.completed:
+            return 0.0
+
+        return max(
+            0.0,
+            self.estimated_hours - self.studied_hours
+        )
+
+    @property
+    def progress_percentage(self) -> float:
+
+        if self.completed:
+            return 100.0
+
+        return round(
+            min(
+                100,
+                self.studied_hours
+                / self.estimated_hours * 100
+            ),
+            2
+        )
 
 class ScheduleRequest(BaseModel):
 
@@ -82,3 +111,40 @@ class ScheduleRequest(BaseModel):
                 )
 
         return self
+
+class StudyLog(BaseModel):
+
+    hours: float = Field(
+        gt=0,
+        le=24
+    )
+
+
+class CompletionUpdate(BaseModel):
+
+    completed: bool
+
+
+class AssignmentUpdate(BaseModel):
+
+    name: str | None = Field(
+        default=None,
+        min_length=1
+    )
+
+    category: str | None = Field(
+        default=None,
+        min_length=1
+    )
+
+    due_date: date | None = None
+
+    estimated_hours: float | None = Field(
+        default=None,
+        gt=0
+    )
+
+    category_assignment_count: int | None = Field(
+        default=None,
+        ge=1
+    )

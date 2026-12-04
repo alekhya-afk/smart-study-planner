@@ -20,19 +20,22 @@ def generate_schedule(
         if assignment.completed:
             continue
 
+        if assignment.remaining_hours <= 0.000001:
+            continue
+
         if assignment.due_date < request.start_date:
             warnings.append({
                 "assignment_id": assignment_id,
                 "assignment": assignment.name,
                 "reason": "Assignment is already overdue",
-                "remaining_hours": assignment.estimated_hours
+                "remaining_hours": assignment.remaining_hours
             })
             continue
 
         tasks[assignment_id] = {
             "assignment": assignment,
             "course": courses[assignment.course_id],
-            "remaining_hours": assignment.estimated_hours
+            "remaining_hours": assignment.remaining_hours
         }
 
     # Generate available hours for each date
