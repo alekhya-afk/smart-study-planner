@@ -5,7 +5,8 @@ from syllabus_parser import (
     extract_grading_categories
 )
 
-from models import Course, Assignment
+from models import Course, Assignment, ScheduleRequest
+from scheduler import generate_schedule
 from priority import calculate_priority
 
 app = FastAPI(title="Smart Study Planner")
@@ -192,3 +193,12 @@ def get_priorities():
     )
 
     return results
+
+@app.post("/schedule")
+def create_schedule(request: ScheduleRequest):
+
+    return generate_schedule(
+        courses,
+        assignments,
+        request
+    )

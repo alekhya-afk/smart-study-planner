@@ -43,3 +43,42 @@ class Assignment(BaseModel):
     )
 
     completed: bool = False
+
+class ScheduleRequest(BaseModel):
+
+    start_date: date
+
+    days: int = Field(
+        default=7,
+        ge=1,
+        le=90
+    )
+
+    daily_hours: dict[str, float]
+
+    session_hours: float = Field(
+        default=1.0,
+        gt=0,
+        le=4
+    )
+
+    @model_validator(mode="after")
+    def validate_availability(self):
+
+        valid_days = {
+            "Monday", "Tuesday", "Wednesday",
+            "Thursday", "Friday", "Saturday",
+            "Sunday"
+        }
+
+        for day, hours in self.daily_hours.items():
+
+            if day not in valid_days:
+                raise ValueError("Invalid weekday")
+
+            if not 0 <= hours <= 24:
+                raise ValueError(
+                    "Daily hours must be between 0 and 24"
+                )
+
+        return self
