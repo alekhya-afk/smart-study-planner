@@ -1,3 +1,5 @@
+import AssignmentForm from
+  "./components/AssignmentForm";
 import CourseRegistration from
   "./components/CourseRegistration";
 import { useEffect, useState } from "react";
@@ -468,9 +470,16 @@ function App() {
 
 ) : activePage === "Assignments" ? (
 
-          <section className="panel">
+          <>
 
-            <h2>My Assignments</h2>
+  <AssignmentForm
+    courses={courses}
+    onAssignmentCreated={refreshDashboard}
+  />
+
+  <section className="panel">
+
+    <h2>My Assignments</h2>
 
             {assignmentList.length === 0 && (
               <p>No assignments registered.</p>
@@ -509,9 +518,11 @@ function App() {
               )
             )}
 
-          </section>
+            </section>
 
-        ) : (
+</>
+
+) : (
 
           <section className="panel">
 

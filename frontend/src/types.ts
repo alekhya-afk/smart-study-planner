@@ -52,3 +52,57 @@ export interface GradingCategory {
   name: string;
   weight: number;
 }
+
+export interface AssignmentCreate {
+  course_id: number;
+  name: string;
+  category: string;
+  due_date: string;
+  estimated_hours: number;
+  category_assignment_count: number | null;
+}
+
+export interface AssignmentCreateResponse {
+  assignment_id: number;
+  assignment: Assignment;
+}
+
+export interface AssignmentUpdate {
+  name?: string;
+  category?: string;
+  due_date?: string;
+  estimated_hours?: number;
+  category_assignment_count?: number | null;
+}
+
+export interface AssignmentProgress {
+  assignment_id: number;
+  assignment: string;
+  estimated_hours: number;
+  studied_hours: number;
+  remaining_hours: number;
+  progress_percentage: number;
+  completed: boolean;
+}
+
+export interface AssignmentUpdateResponse {
+  assignment_id: number;
+  assignment: Assignment;
+  estimated_hours: number;
+  studied_hours: number;
+  remaining_hours: number;
+  progress_percentage: number;
+  completed: boolean;
+}
+
+export interface CompletionUpdate {
+  completed: boolean;
+}
+
+export interface StudyLog {
+  hours: number;
+}
+
+export interface DeleteResponse {
+  message: string;
+}

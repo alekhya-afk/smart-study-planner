@@ -3,9 +3,16 @@ import type {
   Assignment,
   Priority,
   SyllabusUploadResponse,
-  CourseCreateResponse
+  CourseCreateResponse,
+  AssignmentCreate,
+  AssignmentCreateResponse,
+  AssignmentUpdate,
+  AssignmentUpdateResponse,
+  AssignmentProgress,
+  CompletionUpdate,
+  StudyLog,
+  DeleteResponse
 } from "./types";
-
 
 const API_URL =
   import.meta.env.VITE_API_URL ||
@@ -113,6 +120,100 @@ export function createCourse(course: Course) {
       },
       body: JSON.stringify(course)
     }
+  );
+
+}
+
+export function createAssignment(
+  assignment: AssignmentCreate
+) {
+
+  return request<AssignmentCreateResponse>(
+    "/assignments",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(assignment)
+    }
+  );
+
+}
+
+export function updateAssignment(
+  assignmentId: number,
+  update: AssignmentUpdate
+) {
+
+  return request<AssignmentUpdateResponse>(
+    `/assignments/${assignmentId}`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(update)
+    }
+  );
+
+}
+
+export function deleteAssignment(
+  assignmentId: number
+) {
+
+  return request<DeleteResponse>(
+    `/assignments/${assignmentId}`,
+    {
+      method: "DELETE"
+    }
+  );
+
+}
+
+export function updateCompletion(
+  assignmentId: number,
+  update: CompletionUpdate
+) {
+
+  return request<AssignmentProgress>(
+    `/assignments/${assignmentId}/completion`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(update)
+    }
+  );
+
+}
+
+export function logStudyHours(
+  assignmentId: number,
+  log: StudyLog
+) {
+
+  return request<AssignmentProgress>(
+    `/assignments/${assignmentId}/study`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(log)
+    }
+  );
+
+}
+
+export function getAssignmentProgress(
+  assignmentId: number
+) {
+
+  return request<AssignmentProgress>(
+    `/assignments/${assignmentId}/progress`
   );
 
 }
