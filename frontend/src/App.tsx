@@ -1,3 +1,5 @@
+import SchedulePlanner from
+  "./components/SchedulePlanner";
 import AssignmentForm from
   "./components/AssignmentForm";
 import CourseRegistration from
@@ -471,6 +473,7 @@ function App() {
 
 
 
+        
         ) : activePage === "Assignments" ? (
 
           <>
@@ -487,6 +490,10 @@ function App() {
             />
 
           </>
+
+        ) : activePage === "Schedule" ? (
+
+          <SchedulePlanner />
 
         ) : (
 
