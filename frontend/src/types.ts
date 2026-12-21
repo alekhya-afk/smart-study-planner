@@ -106,3 +106,56 @@ export interface StudyLog {
 export interface DeleteResponse {
   message: string;
 }
+
+export type Weekday =
+  | "Monday"
+  | "Tuesday"
+  | "Wednesday"
+  | "Thursday"
+  | "Friday"
+  | "Saturday"
+  | "Sunday";
+
+
+export interface ScheduleRequest {
+  start_date: string;
+  days: number;
+  daily_hours: Record<Weekday, number>;
+  session_hours: number;
+}
+
+
+export interface StudySession {
+  assignment_id: number;
+  assignment: string;
+  course: string;
+  duration_hours: number;
+  priority_score: number;
+}
+
+
+export interface ScheduleDay {
+  date: string;
+  weekday: Weekday;
+  available_hours: number;
+  scheduled_hours: number;
+  unused_hours: number;
+  sessions: StudySession[];
+}
+
+
+export interface ScheduleWarning {
+  assignment_id: number;
+  assignment: string;
+  remaining_hours: number;
+  reason: string;
+}
+
+export interface ScheduleResponse {
+  start_date: string;
+  end_date: string;
+  total_available_hours: number;
+  total_scheduled_hours: number;
+  schedule: ScheduleDay[];
+  warnings: ScheduleWarning[];
+}

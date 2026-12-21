@@ -11,7 +11,9 @@ import type {
   AssignmentProgress,
   CompletionUpdate,
   StudyLog,
-  DeleteResponse
+  DeleteResponse,
+  ScheduleRequest,
+  ScheduleResponse
 } from "./types";
 
 const API_URL =
@@ -214,6 +216,25 @@ export function getAssignmentProgress(
 
   return request<AssignmentProgress>(
     `/assignments/${assignmentId}/progress`
+  );
+
+}
+
+export function generateSchedule(
+  scheduleRequest: ScheduleRequest
+) {
+
+  return request<ScheduleResponse>(
+    "/schedule",
+    {
+      method: "POST",
+
+      headers: {
+        "Content-Type": "application/json"
+      },
+
+      body: JSON.stringify(scheduleRequest)
+    }
   );
 
 }
