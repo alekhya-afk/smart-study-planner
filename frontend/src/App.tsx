@@ -1,3 +1,5 @@
+import CourseRegistration from
+  "./components/CourseRegistration";
 import { useEffect, useState } from "react";
 
 import {
@@ -399,6 +401,11 @@ function App() {
 
         ) : activePage === "Courses" ? (
 
+          <>
+          <CourseRegistration 
+            onCourseCreated={refreshDashboard}
+          />
+          
           <section className="panel">
 
             <h2>My Courses</h2>
@@ -457,7 +464,9 @@ function App() {
 
           </section>
 
-        ) : activePage === "Assignments" ? (
+</>
+
+) : activePage === "Assignments" ? (
 
           <section className="panel">
 

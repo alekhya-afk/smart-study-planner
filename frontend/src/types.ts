@@ -33,3 +33,22 @@ export interface Priority {
   overdue: boolean;
   completed: boolean;
 }
+
+export interface SyllabusUploadResponse {
+  filename: string;
+  grading_categories: Record<string, number>;
+  total_weight: number;
+  weights_valid: boolean;
+  requires_review: boolean;
+  extracted_text: string;
+}
+
+export interface CourseCreateResponse {
+  course_id: number;
+  course: Course;
+}
+
+export interface GradingCategory {
+  name: string;
+  weight: number;
+}
