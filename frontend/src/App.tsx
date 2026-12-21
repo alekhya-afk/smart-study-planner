@@ -3,7 +3,8 @@ import AssignmentForm from
 import CourseRegistration from
   "./components/CourseRegistration";
 import { useEffect, useState } from "react";
-
+import AssignmentList from
+  "./components/AssignmentList";
 import {
   GraduationCap,
   LayoutDashboard,
@@ -468,61 +469,26 @@ function App() {
 
 </>
 
-) : activePage === "Assignments" ? (
+
+
+        ) : activePage === "Assignments" ? (
 
           <>
 
-  <AssignmentForm
-    courses={courses}
-    onAssignmentCreated={refreshDashboard}
-  />
+            <AssignmentForm
+              courses={courses}
+              onAssignmentCreated={refreshDashboard}
+            />
 
-  <section className="panel">
+            <AssignmentList
+              courses={courses}
+              assignments={assignments}
+              onAssignmentsChanged={refreshDashboard}
+            />
 
-    <h2>My Assignments</h2>
+          </>
 
-            {assignmentList.length === 0 && (
-              <p>No assignments registered.</p>
-            )}
-
-            {Object.entries(assignments).map(
-              ([id, assignment]) => (
-
-                <div
-                  className="assignment-row"
-                  key={id}
-                >
-
-                  <div>
-
-                    <h3>{assignment.name}</h3>
-
-                    <p>
-                      {assignment.category}
-                      {" · Due "}
-                      {assignment.due_date}
-                    </p>
-
-                  </div>
-
-                  <span>
-
-                    {assignment.completed
-                      ? "Completed"
-                      : "Pending"}
-
-                  </span>
-
-                </div>
-
-              )
-            )}
-
-            </section>
-
-</>
-
-) : (
+        ) : (
 
           <section className="panel">
 
