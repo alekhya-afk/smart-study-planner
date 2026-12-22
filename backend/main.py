@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager
 from fastapi.middleware.cors import CORSMiddleware
-
+from analytics import calculate_analytics
+from fastapi import Query
 from fastapi import (
     FastAPI,
     UploadFile,
@@ -503,3 +504,28 @@ def delete_assignment(
     return {
         "message": "Assignment deleted successfully"
     }
+
+@app.get("/analytics")
+def get_analytics(
+    days: int = Query(default=7, ge=1, le=90),
+    db: Session = Depends(get_db)
+):
+
+    courses = {
+        record.id: Course.model_validate(record)
+        for record in crud.get_courses(db)
+    }
+
+    assignments = {
+        record.id: Assignment.model_validate(record)
+        for record in crud.get_assignments(db)
+    }
+
+    study_logs = crud.get_all_study_logs(db)
+
+    return calculate_analytics(
+        courses=courses,
+        assignments=assignments,
+        study_logs=study_logs,
+        days=days
+    )

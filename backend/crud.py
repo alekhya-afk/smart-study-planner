@@ -137,3 +137,14 @@ def delete_assignment(
 
     db.delete(record)
     db.commit()
+
+def get_all_study_logs(db: Session):
+
+    return (
+        db.query(StudyLogDB)
+        .order_by(
+            StudyLogDB.created_at.desc(),
+            StudyLogDB.id.desc()
+        )
+        .all()
+    )
