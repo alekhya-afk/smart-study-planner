@@ -1,3 +1,4 @@
+import type { AnalyticsResponse } from "./types";
 import type {
   Course,
   Assignment,
@@ -235,6 +236,14 @@ export function generateSchedule(
 
       body: JSON.stringify(scheduleRequest)
     }
+  );
+
+}
+
+export function getAnalytics(days: number = 7) {
+
+  return request<AnalyticsResponse>(
+    `/analytics?days=${days}`
   );
 
 }

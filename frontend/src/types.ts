@@ -159,3 +159,63 @@ export interface ScheduleResponse {
   schedule: ScheduleDay[];
   warnings: ScheduleWarning[];
 }
+
+export interface AnalyticsPeriod {
+  days: number;
+  start_date: string;
+  end_date: string;
+}
+
+
+export interface AnalyticsSummary {
+  total_courses: number;
+  total_assignments: number;
+  completed_assignments: number;
+  pending_assignments: number;
+  completion_rate: number;
+  total_studied_hours: number;
+  total_estimated_hours: number;
+  remaining_hours: number;
+  period_studied_hours: number;
+  average_daily_hours: number;
+  active_study_days: number;
+  most_studied_course: string | null;
+}
+
+
+export interface StudyActivity {
+  date: string;
+  hours: number;
+}
+
+
+export interface CourseAnalytics {
+  course_id: number;
+  course: string;
+  total_assignments: number;
+  completed_assignments: number;
+  pending_assignments: number;
+  studied_hours: number;
+  estimated_hours: number;
+  remaining_hours: number;
+  completion_rate: number;
+}
+
+
+export interface StudyHistory {
+  log_id: number;
+  assignment_id: number;
+  assignment: string;
+  course: string;
+  hours: number;
+  created_at: string;
+}
+
+
+export interface AnalyticsResponse {
+  period: AnalyticsPeriod;
+  summary: AnalyticsSummary;
+  study_activity: StudyActivity[];
+  course_analytics: CourseAnalytics[];
+  recent_logs: StudyHistory[];
+}

@@ -1,3 +1,5 @@
+import ProgressDashboard from
+  "./components/ProgressDashboard";
 import SchedulePlanner from
   "./components/SchedulePlanner";
 import AssignmentForm from
@@ -495,6 +497,10 @@ function App() {
 
           <SchedulePlanner />
 
+        ) : activePage === "Progress" ? (
+
+          <ProgressDashboard />
+
         ) : (
 
           <section className="panel">
@@ -519,3 +525,4 @@ function App() {
 }
 
 export default App;
+
